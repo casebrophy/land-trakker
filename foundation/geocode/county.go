@@ -1,6 +1,10 @@
 package geocode
 
-import "strings"
+import (
+	"context"
+	"fmt"
+	"strings"
+)
 
 // CountyCentroid returns the approximate geographic centroid for a US county.
 // county and state are case-insensitive. Returns false when the county is not in the dataset.
@@ -61,4 +65,17 @@ var countyCentroids = map[string]Result{
 	"twin falls,id": {Lat: 42.4097, Lng: -114.6700, Precision: PrecisionCountyCentroid, Provider: "builtin", Confidence: 0.5},
 	"valley,id":     {Lat: 44.7197, Lng: -115.5442, Precision: PrecisionCountyCentroid, Provider: "builtin", Confidence: 0.5},
 	"washington,id": {Lat: 44.4674, Lng: -116.7851, Precision: PrecisionCountyCentroid, Provider: "builtin", Confidence: 0.5},
+}
+
+// CentroidGeocoder places a listing at the centre of its county, using only the
+// built-in table. It makes no requests, and fails for counties not in the table.
+type CentroidGeocoder struct{}
+
+// Geocode implements Geocoder.
+func (CentroidGeocoder) Geocode(_ context.Context, _, _, county, state string) (Result, error) {
+	r, ok := CountyCentroid(county, state)
+	if !ok {
+		return Result{}, fmt.Errorf("no centroid for county %q in state %q", county, state)
+	}
+	return r, nil
 }

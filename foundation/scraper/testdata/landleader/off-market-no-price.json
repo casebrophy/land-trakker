@@ -1,0 +1,32 @@
+{
+  "SourceID": "landleader",
+  "SourceListingID": "off-market-no-price",
+  "URL": "https://landleader.local/listing/off-market-no-price",
+  "Title": "Bare Ground",
+  "Description": "Views.",
+  "PriceCents": null,
+  "Acres": 0.75,
+  "Address": {
+    "Street": "",
+    "City": "",
+    "County": "Taos",
+    "State": "NM",
+    "Zip": ""
+  },
+  "County": "Taos",
+  "State": "NM",
+  "Photos": null,
+  "Broker": null,
+  "StructuredAttrs": {
+    "property_types": [
+      "Lots"
+    ],
+    "source_status": "off market"
+  },
+  "PostedAt": null,
+  "UpdatedAt": null,
+  "SourceStatus": "withdrawn",
+  "AuctionEndDate": null,
+  "AuctionCurrentBid": null,
+  "AuctionReserve": null
+}

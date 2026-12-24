@@ -1,0 +1,32 @@
+{
+  "SourceID": "knipe",
+  "SourceListingID": "no-city-pending-auction",
+  "URL": "https://knipe.local/listing/no-city-pending-auction",
+  "Title": "Hunting Camp",
+  "Description": "A cabin in the trees.",
+  "PriceCents": null,
+  "Acres": 40,
+  "Address": {
+    "Street": "",
+    "City": "",
+    "County": "",
+    "State": "OR",
+    "Zip": ""
+  },
+  "County": null,
+  "State": "OR",
+  "Photos": [
+    "https://www.knipeland.com/wp-content/uploads/elementor/thumbs/one.jpg"
+  ],
+  "Broker": null,
+  "StructuredAttrs": {
+    "auction": true,
+    "source_status": "Pending"
+  },
+  "PostedAt": "2026-05-01T16:00:00Z",
+  "UpdatedAt": "2026-12-02T04:58:51Z",
+  "SourceStatus": "under-contract",
+  "AuctionEndDate": null,
+  "AuctionCurrentBid": null,
+  "AuctionReserve": null
+}

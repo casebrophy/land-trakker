@@ -1,0 +1,11 @@
+{
+  "SourceID": "fay",
+  "SourceListingID": "broken-metadata-no-acres",
+  "URL": "https://fay.local/listing/broken-metadata-no-acres",
+  "Title": "Canyon Lodge",
+  "Description": "Cabins by a river.",
+  "PriceCents": 300000000,
+  "Address": {"City": "Augusta", "State": "MT"},
+  "State": "MT",
+  "SourceStatus": "active"
+}

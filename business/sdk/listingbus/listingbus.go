@@ -51,13 +51,13 @@ func (c *Core) UpsertFromParsed(ctx context.Context, pl scraper.ParsedListing, r
 			SourceID:        pl.SourceID,
 			SourceListingID: pl.SourceListingID,
 			URL:             pl.URL,
-			Status:          listing.StatusActive,
+			Status:          derivedStatus(listing.Listing{Status: listing.StatusActive}, pl),
 			ConsecutiveMisses: 0,
 			FirstSeenAt:     now,
 			LastSeenAt:      now,
 		}
 		applyParsedFields(&l, pl)
-		c.geocodeAndApply(ctx, &l)
+		c.locate(ctx, &l, pl)
 		applyAttributeExtraction(&l)
 
 		created, err := c.storer.CreateListing(ctx, l)
@@ -92,7 +92,7 @@ func (c *Core) UpsertFromParsed(ctx context.Context, pl scraper.ParsedListing, r
 	existing.ConsecutiveMisses = 0
 	existing.LastSeenAt = now
 	applyParsedFields(&existing, pl)
-	c.geocodeAndApply(ctx, &existing)
+	c.locate(ctx, &existing, pl)
 	applyAttributeExtraction(&existing)
 
 	if err := c.storer.UpdateListing(ctx, existing); err != nil {
@@ -251,6 +251,16 @@ func (c *Core) ApplyMissedRun(ctx context.Context, listingID string, cfg MissedR
 	}
 
 	return l, nil
+}
+
+// locate sets the listing's position from the source's own coordinates, or by
+// geocoding the address when the source gives none.
+func (c *Core) locate(ctx context.Context, l *listing.Listing, pl scraper.ParsedListing) {
+	if pl.Location != nil {
+		l.Geom = &listing.Point{Lat: pl.Location.Lat, Lng: pl.Location.Lng}
+		return
+	}
+	c.geocodeAndApply(ctx, l)
 }
 
 // geocodeAndApply attempts to geocode a listing and applies the result to its Geom field.

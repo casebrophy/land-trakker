@@ -1140,3 +1140,35 @@ func TestUpsertFromParsed_AttributeExtraction_ExistingUpdate(t *testing.T) {
 		t.Errorf("expected water frontage to be true after update, got %v", updated.AttrWaterFrontage)
 	}
 }
+
+func TestUpsertFromParsed_NewListingAlreadySold(t *testing.T) {
+	for status, want := range map[string]listing.ListingStatus{
+		"sold":           listing.StatusConfirmedSold,
+		"under-contract": listing.StatusConfirmedSold,
+		"withdrawn":      listing.StatusWithdrawn,
+		"active":         listing.StatusActive,
+	} {
+		pl := baseParsed()
+		pl.SourceStatus = status
+		got, _, err := newCore(newFakeStore()).UpsertFromParsed(context.Background(), pl, 1, time.Now())
+		if err != nil {
+			t.Fatalf("%s: %v", status, err)
+		}
+		if got.Status != want {
+			t.Errorf("%s: want %q, got %q", status, want, got.Status)
+		}
+	}
+}
+
+func TestUpsertFromParsed_SourceLocationIsNotGeocoded(t *testing.T) {
+	pl := baseParsed()
+	pl.Address = &scraper.Address{City: "Ennis", State: "MT"}
+	pl.Location = &scraper.LatLng{Lat: 45.349, Lng: -111.732}
+	got, _, err := newCore(newFakeStore()).UpsertFromParsed(context.Background(), pl, 1, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (listing.Point{Lat: 45.349, Lng: -111.732}); got.Geom == nil || *got.Geom != want {
+		t.Errorf("Geom = %v, want %v", got.Geom, want)
+	}
+}

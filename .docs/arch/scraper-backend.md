@@ -57,6 +57,7 @@ type ParsedListing struct {
     County, State *string
     Photos []string
     Broker *Broker
+    Location *LatLng              // the source's own coordinates; skips geocoding
     StructuredAttrs map[string]any
     PostedAt, UpdatedAt *time.Time
     SourceStatus string
@@ -133,6 +134,22 @@ func DiffRefs(prev, curr []string) (added, kept, removed []string)
 - `Discover()`: returns 3 `ListingRef`
 - `Fetch()`: returns hardcoded HTML bodies
 - `Parse()`: extracts mock fields (title, price, address, broker)
+
+### Site Scrapers
+| Source ID | Site | Discover | Interval | Notes |
+|---|---|---|---|---|
+| `landleader` | landleader.com | WordPress API, `modified_after` | 1 s | National. Coordinates, county, ZIP. Over half of what it lists is off market or sold. |
+| `knipe` | knipeland.com | `listing-sitemap.xml` | 2 s | Idaho and neighbours. Acres come from the description; no coordinates. |
+| `fay` | fayranches.com | `property-sitemap*.xml` | 10 s (robots.txt) | The West. Coordinates, no county. Its API redirects automated clients, so it isn't used. |
+
+- `site.go`: shared `Source` defaults, `Fetch`, sitemap discovery and the registry. Add a source by writing its `Discover` and `Parse` and adding it to `siteScrapers`.
+- `http_client.go`: `SiteClient` reads robots.txt first, refuses disallowed paths, paces every request (Discover included), and retries only network errors, 429 and 5xx. It treats a redirect to another page as an error. `RateLimiter` isn't needed around these scrapers.
+- `page.go`: turns HTML into visible text lines, images and JSON-LD. Parsers match labels in the text because the sites' class names carry no meaning.
+- `Options.Since` limits Discover to recent changes, so a listing missing from a run says nothing about whether it was withdrawn. Do not wire a `MissedRunHandler` to a scraper with `Since` set. These sites mark listings sold or off market instead of removing them.
+- Sources that prohibit or block automated access are left out: LandWatch and Lands of America (403), LandSearch, LandFlip, LandCentury, Realtor.com (terms). Checked 2026-12-24.
+
+### scrape-once
+`cmd/scrape-once -source landleader|knipe|fay` saves to `DATABASE_URL`, writes JSON lines with `-out`, or both. It adds the source row on the first run, and skips listings already fetched since the site last changed them. The first run covers 270 days of changes (`-since`).
 
 ### TestFixtures (Phase 6 Fixture Test Harness)
 ```go
@@ -219,6 +236,7 @@ All errors are non-fatal; run completes with error counts and Partial/Failed sta
 - **`orchestrator_test.go`**: RunOnce pipeline, diff logic, TTL, missed-run handler, parse errors
 - **`rate_limiter_test.go`**: backoff timing, jitter bounds
 - **`fixture_test.go`**: Phase 6 fixture test harness; tests TestFixtures() behavior, fixture discovery, JSON comparison (NEW)
+- **`site_test.go`**: site scraper fixtures and discovery, robots.txt rules, pacing and retries
 - **`fakebroker_test.go`**: deterministic fixture behavior; may use TestFixtures() to validate against testdata/fakebroker/ fixtures
 
 ---

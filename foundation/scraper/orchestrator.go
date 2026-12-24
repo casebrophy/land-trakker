@@ -108,7 +108,8 @@ func (o *Orchestrator) RunOnce(ctx context.Context, s Scraper, fetchTTL time.Dur
 		run.ParsedCount = intPtr(result.Parsed)
 		run.ErrorCount = intPtr(result.Errors)
 		run.FinishedAt = &finishedAt
-		if ferr := o.sc.FinishRun(ctx, run); ferr != nil {
+		// Record the outcome even when the run ended because ctx was cancelled.
+		if ferr := o.sc.FinishRun(context.WithoutCancel(ctx), run); ferr != nil {
 			o.log.Warn("finish run", "source_id", srcCfg.ID, "err", ferr)
 		}
 	}()
@@ -142,6 +143,9 @@ func (o *Orchestrator) RunOnce(ctx context.Context, s Scraper, fetchTTL time.Dur
 	}
 
 	for _, ref := range toFetch {
+		if err := ctx.Err(); err != nil {
+			return result, fmt.Errorf("stopped with listings left to fetch: %w", err)
+		}
 		raw, fetchErr := s.Fetch(ctx, ref)
 		if fetchErr != nil {
 			o.log.Warn("fetch error", "source_id", srcCfg.ID, "listing_id", ref.SourceListingID, "err", fetchErr)

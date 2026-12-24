@@ -1,0 +1,44 @@
+{
+  "SourceID": "fay",
+  "SourceListingID": "active-no-banner",
+  "URL": "https://fay.local/listing/active-no-banner",
+  "Title": "Creek \u0026 Hay",
+  "Description": "Hay ground along a creek. Property Facts Two wells",
+  "PriceCents": 125000000,
+  "Acres": 37.5,
+  "Address": {
+    "Street": "",
+    "City": "Ennis",
+    "County": "",
+    "State": "MT",
+    "Zip": ""
+  },
+  "Location": {
+    "Lat": 45.349,
+    "Lng": -111.732
+  },
+  "County": null,
+  "State": "MT",
+  "Photos": [
+    "https://fayranches.com/wp-content/uploads/2026/10/creek.jpg"
+  ],
+  "Broker": {
+    "Name": "Pat Broker",
+    "Phone": "406.555.0100",
+    "Email": ""
+  },
+  "StructuredAttrs": {
+    "property_types": [
+      "Land with Home"
+    ],
+    "recreation": [
+      "Fishing"
+    ]
+  },
+  "PostedAt": "2026-10-05T15:00:00Z",
+  "UpdatedAt": "2026-12-01T19:30:00Z",
+  "SourceStatus": "active",
+  "AuctionEndDate": null,
+  "AuctionCurrentBid": null,
+  "AuctionReserve": null
+}

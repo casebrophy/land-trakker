@@ -47,3 +47,16 @@ go tool goose ...
 go tool sqlc ...
 ```
 # land-trakker
+
+## Scraping
+
+```sh
+# Save to the database. Run it daily: later runs fetch only what changed.
+DATABASE_URL=postgres://... go run ./cmd/scrape-once -source knipe
+
+# Or write JSON lines, with no database.
+go run ./cmd/scrape-once -source landleader -states ID,MT,WY,OR,WA -out listings.jsonl
+```
+
+Sources are `landleader`, `knipe` and `fay`. A first run of `fay` takes about an
+hour, because the site asks for ten seconds between requests.

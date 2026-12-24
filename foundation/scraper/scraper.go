@@ -54,6 +54,12 @@ type Address struct {
 	Zip    string
 }
 
+// LatLng is a position that the source itself gives for a listing.
+type LatLng struct {
+	Lat float64
+	Lng float64
+}
+
 type Broker struct {
 	Name  string
 	Phone string
@@ -69,6 +75,9 @@ type ParsedListing struct {
 	PriceCents      *int64
 	Acres           *float64
 	Address         *Address
+	// Location is set only when the source publishes coordinates. Listings with
+	// a Location are not geocoded.
+	Location        *LatLng `json:",omitempty"`
 	County          *string
 	State           *string
 	Photos          []string

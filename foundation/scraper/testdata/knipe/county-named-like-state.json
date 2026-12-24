@@ -1,0 +1,31 @@
+{
+  "SourceID": "knipe",
+  "SourceListingID": "county-named-like-state",
+  "URL": "https://knipe.local/listing/county-named-like-state",
+  "Title": "River Bench Farm",
+  "Description": "Farm ground with a roughly 3.6± acre building site. Spanning 68.76± acres near Weiser , with parcels as small as 5 acres.",
+  "PriceCents": 110000000,
+  "Acres": 68.76,
+  "Address": {
+    "Street": "",
+    "City": "Weiser",
+    "County": "Washington",
+    "State": "ID",
+    "Zip": ""
+  },
+  "County": "Washington",
+  "State": "ID",
+  "Photos": [
+    "https://www.knipeland.com/wp-content/uploads/elementor/thumbs/one.jpg"
+  ],
+  "Broker": null,
+  "StructuredAttrs": {
+    "source_status": "Active"
+  },
+  "PostedAt": "2026-05-01T16:00:00Z",
+  "UpdatedAt": "2026-12-02T04:58:51Z",
+  "SourceStatus": "active",
+  "AuctionEndDate": null,
+  "AuctionCurrentBid": null,
+  "AuctionReserve": null
+}

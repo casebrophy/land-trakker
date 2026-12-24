@@ -1,0 +1,41 @@
+{
+  "SourceID": "fay",
+  "SourceListingID": "recently-sold",
+  "URL": "https://fay.local/listing/recently-sold",
+  "Title": "Mesa Farm on the River",
+  "Description": "Hay ground along a creek. Property Facts Two wells",
+  "PriceCents": null,
+  "Acres": 213,
+  "Address": {
+    "Street": "",
+    "City": "Boone",
+    "County": "",
+    "State": "CO",
+    "Zip": ""
+  },
+  "County": null,
+  "State": "CO",
+  "Photos": [
+    "https://fayranches.com/wp-content/uploads/2026/10/creek.jpg"
+  ],
+  "Broker": {
+    "Name": "Pat Broker",
+    "Phone": "406.555.0100",
+    "Email": ""
+  },
+  "StructuredAttrs": {
+    "property_types": [
+      "Land with Home"
+    ],
+    "recreation": [
+      "Fishing"
+    ],
+    "source_status": "Recently Sold"
+  },
+  "PostedAt": "2026-10-05T15:00:00Z",
+  "UpdatedAt": "2026-12-01T19:30:00Z",
+  "SourceStatus": "sold",
+  "AuctionEndDate": null,
+  "AuctionCurrentBid": null,
+  "AuctionReserve": null
+}

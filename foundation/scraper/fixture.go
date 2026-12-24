@@ -199,6 +199,9 @@ func parsedListingsEqual(a, b *ParsedListing) bool {
 	if !optionalStringEqual(a.State, b.State) {
 		return false
 	}
+	if (a.Location == nil) != (b.Location == nil) || (a.Location != nil && *a.Location != *b.Location) {
+		return false
+	}
 	if !stringSliceEqual(a.Photos, b.Photos) {
 		return false
 	}

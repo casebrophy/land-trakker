@@ -1,0 +1,54 @@
+{
+  "SourceID": "landleader",
+  "SourceListingID": "active-home",
+  "URL": "https://landleader.local/listing/active-home",
+  "Title": "Creekside Homestead | 12 Example Rd",
+  "Description": "Three-bedroom house with a good well \u0026 septic. Bedrooms: two upstairs.",
+  "PriceCents": 58900000,
+  "Acres": 14.25,
+  "Address": {
+    "Street": "",
+    "City": "Williams",
+    "County": "Josephine",
+    "State": "OR",
+    "Zip": "97544"
+  },
+  "Location": {
+    "Lat": 42.219,
+    "Lng": -123.274
+  },
+  "County": "Josephine",
+  "State": "OR",
+  "Photos": [
+    "https://listings.example/storage/listing_images/a1.jpg",
+    "https://listings.example/storage/listing_images/a2.jpg"
+  ],
+  "Broker": {
+    "Name": "Sam Agent",
+    "Phone": "(541) 555-0100",
+    "Email": ""
+  },
+  "StructuredAttrs": {
+    "bathrooms": 2.5,
+    "bedrooms": 3,
+    "dwelling_sqft": 1840,
+    "property_types": [
+      "Residential Property",
+      "Farms"
+    ],
+    "source_status": "new listing",
+    "water_access": [
+      "Creek",
+      "Pond"
+    ],
+    "wildlife": [
+      "Elk"
+    ]
+  },
+  "PostedAt": null,
+  "UpdatedAt": null,
+  "SourceStatus": "active",
+  "AuctionEndDate": null,
+  "AuctionCurrentBid": null,
+  "AuctionReserve": null
+}
