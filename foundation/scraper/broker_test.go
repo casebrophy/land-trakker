@@ -91,6 +91,11 @@ var brokerPages = map[string]struct {
 		body:  `<h1>Blue Grouse Lot</h1><p>Status: Pending</p><p>Acres: 5.5</p><p>List Price: $75,000</p><p>City: Davenport</p><p>Lincoln County, Washington</p><p>` + strings.Repeat("Well drilled and tested, power in the road. ", 5) + `</p><h3>More Properties</h3><p>$1,695,000</p><p>69 acres</p>`,
 		title: "Blue Grouse Lot", city: "Davenport", county: "Lincoln", state: "WA", status: "under-contract", dollars: 75_000, acres: 5.5, descHas: "Well drilled", descNot: "69 acres",
 	},
+	"hciutah": { // the status is only in the title
+		path:  "/property/monviso/",
+		body:  `<h1>CLOSED: Monviso Lot 24</h1><p>Price: $90,000</p><p>Acres: 5</p><p>Utah</p>`,
+		title: "CLOSED: Monviso Lot 24", state: "UT", status: "sold", dollars: 90_000, acres: 5,
+	},
 	"catron": { // names no state
 		path:  "/property/lance-lane/",
 		body:  `<h1>Lance Lane</h1><p>Taxes: $310</p><p>Price: $69,900</p><p>Acreage: 11.37</p>`,

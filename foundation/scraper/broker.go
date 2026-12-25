@@ -188,7 +188,7 @@ var (
 	reOtherListings = regexp.MustCompile(`(?i)^(?:more properties|(?:similar|related|other|more|nearby|recent|featured|suggested|you may also like).{0,12}(?:propert|listing|homes|land).*|you may also like.*)$`)
 	reStatusValue   = regexp.MustCompile(`(?i)sold|closed|pending|contract|active|available|for sale|off market|contingent|withdrawn|expired`)
 
-	reTitleStatus = regexp.MustCompile(`(?i)\b(?:sold|under contract|sale pending|pending|off market)\b`)
+	reTitleStatus = regexp.MustCompile(`(?i)^closed\b|\b(?:sold|under contract|sale pending|pending|off market)\b`)
 
 	reAnyGeo = regexp.MustCompile(`"latitude":\s*"?(-?\d+\.\d{3,})"?,\s*"longitude":\s*"?(-?\d+\.\d{3,})|data-lat="(-?\d+\.\d{3,})"\s+data-(?:lng|long|lon|longitude)="(-?\d+\.\d{3,})"`)
 
