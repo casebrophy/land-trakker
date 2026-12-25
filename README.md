@@ -59,7 +59,7 @@ go run ./cmd/scrape-once -source landleader -states ID,MT,WY,OR,WA -out listings
 ```
 
 `go run ./cmd/scrape-once` with no arguments lists the sources: 3 with their own
-scraper, and 45 land companies and local realtors described in
+scraper, and 68 land companies and local realtors described in
 `foundation/scraper/brokers.go`. Most take a few minutes. A first run of `fay` takes
 about an hour, because the site asks for ten seconds between requests, and `hayden`
 takes about as long.

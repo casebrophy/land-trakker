@@ -1,9 +1,11 @@
 package scraper
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -193,10 +195,11 @@ var (
 	reAnyGeo = regexp.MustCompile(`"latitude":\s*"?(-?\d+\.\d{3,})"?,\s*"longitude":\s*"?(-?\d+\.\d{3,})|data-lat="(-?\d+\.\d{3,})"\s+data-(?:lng|long|lon|longitude)="(-?\d+\.\d{3,})"`)
 
 	// reBanner matches a whole line that gives a listing's status.
-	reBanner = regexp.MustCompile(`(?i)^(?:(?:just |recently )?sold(?: out| property)?(?:[:!]? ?\d{4})?[:!]?|(?:sale |offer )?pending\b.{0,20}|(?:under|in) (?:contract|escrow).{0,20}|off[ -]market|on hold|withdrawn|no longer available)$`)
+	reBanner = regexp.MustCompile(`(?i)^(?:- )?(?:(?:just |recently )?sold(?: out| property)?(?:[:!]? ?\d{4})?[:!]?|(?:sale |offer )?pending\b.{0,20}|(?:under|in) (?:contract|escrow).{0,20}|off[ -]market|on hold|withdrawn|inactive|no longer available)$`)
 
 	reHeaderPrice = regexp.MustCompile(`\$\s*\d[\d,]*(?:\.\d+)?`)
 	reNotPrice    = regexp.MustCompile(`(?i)/\s*mo|month|down|per acre|/\s*acre|deposit|tax|original|dues|hoa|save\b`)
+	reBarePrice   = regexp.MustCompile(`^(\d{1,3}(?:,\d{3})+)(?: USD)?$`)
 	reDeeded      = regexp.MustCompile(`(?i)^\s*(\d[\d,]*(?:\.\d+)?)\s*(?:±|\+/-)?\s*(?:deeded|total)$`)
 
 	stateNames = func() string {
@@ -215,12 +218,13 @@ var (
 		return strings.Join(names, "|")
 	}()
 
-	reCityState   = regexp.MustCompile(`(?:^|[,|(-] ?|\b(?:near|in) )((?:[A-Z][\w.'’]*)(?: [A-Z][\w.'’]*){0,3}), ?(` + stateNames + `)\b`)
+	reCityState   = regexp.MustCompile(`(?:^|[,|(-] ?|\b(?i:near|in|of) )((?:[A-Z][\w.'’]*)(?: [A-Z][\w.'’]*){0,3}), ?(` + stateNames + `)\b`)
 	reCountyLine  = regexp.MustCompile(`^(?:[A-Z][\w .]+ \| )?\(?((?:[A-Z][\w.']*)(?: (?:and )?[A-Z][\w.']*){0,3}) County\b`)
 	reCountyState = regexp.MustCompile(`(?:\b(?:Area|Acreage|Scenic|Central|Northern|Southern|Eastern|Western|Beautiful|Remote|Rural|Ranch) )?((?:[A-Z][\w.']*)(?: [A-Z][\w.']*){0,2}) (?:County|Co\.?),? ?(` + stateNames + `)\b`)
 	reCountyText  = regexp.MustCompile(`\b(?:in|of|to|[Aa]rea) ((?:[A-Z][\w.']*)(?: [A-Z][\w.']*){0,2}) County\b`)
 	reZipOnly     = regexp.MustCompile(`\b\d{5}\b`)
 	reZip         = regexp.MustCompile(`(?:` + stateNames + `),? (\d{5})\b`)
+	reSlugZip     = regexp.MustCompile(`-[a-z]{2}-(\d{5})/?$`)
 	// reStreet matches a street that runs into the city, as in "LINN ST. CHILOQUIN".
 	reStreet     = regexp.MustCompile(`(?i)^.+ (?:st|dr|rd|ave|ln|ct|way|blvd|hwy|loop|trl|trail|cir|pl)\b\.? *`)
 	reStreetCity = regexp.MustCompile(`(?i)\b(?:st|dr|rd|ave|ln|ct|way|blvd|hwy|loop|trl|trail|cir|circle|pl|ter)\b\.? ([a-z ]+), ?(` + stateNames + `)$`)
@@ -249,6 +253,9 @@ func (b *BrokerSite) Parse(raw RawFetch) (ParsedListing, error) {
 	}
 	if at < 0 || title == "" {
 		return ParsedListing{}, fmt.Errorf("%s: title not found", b.source.ID)
+	}
+	if name, ok := strings.CutSuffix(p.Lines[0], title); ok && b.cfg.loose && len(name) > 5 {
+		title = strings.TrimRight(name, " |–—-") // the heading is the company's name
 	}
 	if b.cfg.shortTitle {
 		title = p.Lines[at]
@@ -287,6 +294,11 @@ func (b *BrokerSite) Parse(raw RawFetch) (ParsedListing, error) {
 			pl.StructuredAttrs["source_status"] = m
 		}
 	}
+	// Shops say it only in the page's markup.
+	if b.cfg.loose && pl.SourceStatus == "active" && bytes.Contains(raw.Body, []byte("schema.org/OutOfStock")) && !bytes.Contains(raw.Body, []byte("schema.org/InStock")) {
+		pl.SourceStatus = "sold"
+		pl.StructuredAttrs["source_status"] = "OutOfStock"
+	}
 	if desc >= 0 {
 		pl.Description = p.text(desc, b.cfg.end.MatchString)
 	}
@@ -317,6 +329,9 @@ func (b *BrokerSite) Parse(raw RawFetch) (ParsedListing, error) {
 	}
 	if zip != "" {
 		pl.Address.Zip = zip
+	}
+	if m := reSlugZip.FindStringSubmatch(raw.URL); b.cfg.loose && m != nil && pl.Address.Zip == "" {
+		pl.Address.Zip = m[1]
 	}
 	if pl.Address.State == "" && b.cfg.state != "" {
 		pl.Address.State = b.cfg.state
@@ -380,8 +395,14 @@ func (b *BrokerSite) looseFields(pl *ParsedListing, p page, at int) (city, zip s
 		case "zip", "zip code", "state/zip", "postal code":
 			zip = reZipOnly.FindString(value)
 		case "price", "list price", "listing price", "asking price", "offered at":
+			if value == "$" && i+2 < end {
+				value = p.Lines[i+2] // the sign is its own element
+			}
 			if pl.PriceCents == nil {
 				pl.PriceCents = dollarsToCents(value)
+			}
+			if m := reBarePrice.FindStringSubmatch(value); pl.PriceCents == nil && m != nil {
+				pl.PriceCents = amountToCents(m[1])
 			}
 			if m := reTitleStatus.FindString(value); m != "" {
 				pl.SourceStatus = normalizeStatus(m)
@@ -403,11 +424,17 @@ func (b *BrokerSite) looseFields(pl *ParsedListing, p page, at int) (city, zip s
 		}
 	}
 	for i := at; i < end && pl.PriceCents == nil; i++ {
-		if line := p.Lines[i]; len(line) < 60 && reHeaderPrice.MatchString(line) && !reNotPrice.MatchString(line) {
+		if line := p.Lines[i]; len(line) < 60 && reHeaderPrice.MatchString(line) && !reNotPrice.MatchString(line) &&
+			(i == at || len(p.Lines[i-1]) > 40 || !reNotPrice.MatchString(p.Lines[i-1])) {
 			if cents := dollarsToCents(line); cents != nil && *cents >= minLoosePrice {
 				pl.PriceCents = cents
 			}
 		}
+	}
+	// Some sites put square feet in the acreage field.
+	if pl.Acres != nil && pl.PriceCents != nil && *pl.Acres > 5000 && float64(*pl.PriceCents)/100 < 50**pl.Acres {
+		acres := math.Round(*pl.Acres/435.60) / 100
+		pl.Acres = &acres
 	}
 	return city, zip
 }
@@ -464,6 +491,10 @@ func (b *BrokerSite) price(pl *ParsedListing, p page, header []string) {
 		next := ""
 		if i+1 < len(header) {
 			next = header[i+1]
+		}
+		line, _, _ = strings.Cut(line, "(") // "$960,000 (+/-$6,000 per acre)"
+		if b.cfg.loose && len(line) > 120 {
+			continue // prose that mentions an amount
 		}
 		if !reHeaderPrice.MatchString(line) || reNotPrice.MatchString(line) || strings.HasPrefix(next, "/") {
 			continue
@@ -589,7 +620,7 @@ func place(pl *ParsedListing, header []string, state string) {
 var reCountyValue = regexp.MustCompile(`^([A-Z][\w.' ]*?)(?: County)?(?:, ?(` + stateNames + `))?$`)
 
 // reBoilerplate matches long lines that aren't about the property.
-var reBoilerplate = regexp.MustCompile(`(?i)cookie|consent|personal information|privacy|opt out|newsletter`)
+var reBoilerplate = regexp.MustCompile(`(?i)cookie|consent|personal information|privacy|opt out|newsletter|data relating to|sources deemed|owning a home is a great|premiere real estate`)
 
 var reLooseEnd = regexp.MustCompile(`(?i)^(?:more properties.*|contact(?: us| agent| broker| the .*| me)?|request (?:more )?info.*|schedule .*|send(?: message)?|share.*|print.*|similar .*|related .*|nearby .*|other (?:listings|properties).*|mortgage calculator.*|location|map|property (?:map|location|details|features)|features|amenities|listing agent.*|listed by.*|presented by.*|courtesy of.*|disclaimer.*|address|video.*|gallery|photos?|documents?|downloads?|leave a (?:reply|comment).*|privacy policy|name ?\*?|first name ?\*?|email ?\*?|back to .*|©.*|copyright.*|.*all rights reserved.*|posted in|tagged)$`)
 
@@ -601,7 +632,7 @@ func local(name, base, listing string, sitemaps ...string) brokerConfig {
 		baseURL:  base,
 		interval: 2 * time.Second,
 		sitemaps: sitemaps,
-		nested:   regexp.MustCompile(`\.xml(?:\.gz)?$`),
+		nested:   regexp.MustCompile(`\.xml(?:\.gz)?(?:\?.*)?$`),
 		listing:  regexp.MustCompile(listing),
 		loose:    true,
 		above:    1,
@@ -623,6 +654,12 @@ func local(name, base, listing string, sitemaps ...string) brokerConfig {
 // in sets the state for listings that don't name one.
 func (c brokerConfig) in(state string) brokerConfig {
 	c.state = state
+	return c
+}
+
+// soldWhen names the page text that means a listing is gone.
+func (c brokerConfig) soldWhen(pattern string) brokerConfig {
+	c.status = regexp.MustCompile(pattern)
 	return c
 }
 

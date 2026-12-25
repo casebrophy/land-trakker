@@ -1,6 +1,7 @@
 package scraper
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 // brokerPages holds one made-up page for each layout, in the shape of the real site's.
 var brokerPages = map[string]struct {
 	path, body string
+	head       string // the page's title, if it isn't just the listing's
 
 	title, city, county, state, status string
 	dollars                            int64 // 0 for none
@@ -20,6 +22,27 @@ var brokerPages = map[string]struct {
 	descHas, descNot                   string
 	geo                                bool
 }{
+	"sierrathreerivers": { // the price has no dollar sign, and the MLS notice isn't the description
+		path:  "/listings/12-oak-dr/",
+		body:  `<h1>12 Oak Dr</h1><p>Active</p><p>269,000</p><p>` + strings.Repeat("The data relating to real estate for sale here comes from the MLS. ", 4) + `</p><p>` + strings.Repeat("Oaks, a spring and a $3,000 credit. ", 6) + `</p><p>Price:</p><p>269,000</p><p>City:</p><p>Three Rivers</p><p>County:</p><p>Tulare</p><p>Acres:</p><p>2.5</p>`,
+		title: "12 Oak Dr", city: "Three Rivers", county: "Tulare", state: "CA", status: "active", dollars: 269_000, acres: 2.5, descHas: "Oaks", descNot: "MLS",
+	},
+	"thermopolis": { // the heading is the company's name, and the acreage is in square feet
+		path:  "/properties/204-hwy-20/",
+		head:  "204 Hwy 20 – Properties West Real Estate.",
+		body:  `<h1>Properties West Real Estate.</h1><p>204 Hwy 20 Thermopolis, WY 82443</p><p>$1,500,000</p><p>Acres</p><p>308966</p><p>Inactive</p>`,
+		title: "204 Hwy 20", state: "WY", status: "withdrawn", dollars: 1_500_000, acres: 7.09,
+	},
+	"schuil": { // the price per acre is on the same line
+		path:  "/property/160-acres-open-land/",
+		body:  `<h1>160 Acres - Open Land - Lost Hills, CA</h1><p>For Sale - New</p><p>$960,000 (+/-$6,000 per acre)</p><p>160 Acres</p>`,
+		title: "160 Acres - Open Land - Lost Hills, CA", city: "Lost Hills", state: "CA", status: "active", dollars: 960_000, acres: 160,
+	},
+	"landzero": { // sold out only in the markup
+		path:  "/product/five-acres/",
+		body:  `<h1>Five Acres</h1><p>$7,245</p><p>5 Acres</p><p>County</p><p>Socorro</p><p>State</p><p>New Mexico</p><script type="application/ld+json">{"availability":"http://schema.org/OutOfStock"}</script>`,
+		title: "Five Acres", county: "Socorro", state: "NM", status: "sold", dollars: 7_245, acres: 5,
+	},
 	"beaverhead": {
 		path:  "/ranches/willow-bench/",
 		body:  `<p>Sold</p><h1>Willow Bench</h1><p>Dillon, Montana</p><p>$450,000</p><p>40 Acres</p><h2>Property Description</h2><p>Hay meadow.</p><h2>Broker Information</h2><p>Call us.</p>`,
@@ -117,7 +140,7 @@ func TestBrokerSite_Parse(t *testing.T) {
 			}
 			pl, err := s.Parse(RawFetch{
 				URL:  brokers[id].baseURL + want.path,
-				Body: []byte("<html><head><title>" + want.title + "</title></head><body>" + want.body + "</body></html>"),
+				Body: []byte("<html><head><title>" + cmp.Or(want.head, want.title) + "</title></head><body>" + want.body + "</body></html>"),
 			})
 			if err != nil {
 				t.Fatal(err)

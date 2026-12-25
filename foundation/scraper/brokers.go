@@ -7,7 +7,7 @@ import (
 
 // brokers holds the sites that BrokerSite can read. Before adding one, check that
 // its robots.txt and terms don't prohibit automated collection. Those of every
-// site here were checked on 2026-12-24. docs/SOURCES.md lists the sites that do.
+// site here were checked on 2026-12-24 and 2026-12-25. docs/SOURCES.md lists the sites that do.
 var brokers = map[string]brokerConfig{
 	"beaverhead": {
 		name:     "Beaverhead Home and Ranch",
@@ -270,4 +270,29 @@ var brokers = map[string]brokerConfig{
 		`^/real-estate-listing1/(?P<id>[^/]+)$`, "/sitemap.xml"),
 	"whitney": local("Whitney Land Company", "https://whitneylandcompany.com",
 		`^/property/[^/]+/(?P<id>\d+)/$`, "/listings-sitemap.xml"),
+
+	// Added 2026-12-25.
+	"canyonwy":           local("Canyon Real Estate, Wyoming", "https://canyonrealestate.net", `^/listings/(?P<id>[^/]+)/$`, "/aios-listings-sitemap.xml").in("WY"),
+	"centralidaho":       local("Central Idaho Properties", "https://centralidahoproperties.com", `^/listings/(?P<id>[^/]+)/$`, "/listing-sitemap.xml"),
+	"easylandowner":      local("Easy Landowner", "https://easylandowner.com", `^/listings/(?P<id>[^/]+)/$`, "/wp-sitemap-posts-listing-1.xml"),
+	"elevatedaz":         local("Elevated Realty", "https://www.elevatedrealtyaz.com", `^/property/(?P<id>[^/]+)$`, "/sitemap.xml"),
+	"landzero":           local("LandZero", "https://www.landzero.com", `^/product/(?P<id>[^/]+)/$`, "/product-sitemap.xml"),
+	"nedaxis":            local("Peak to Peak Properties", "https://www.nedaxis.com", `^/property/(?P<id>[^/]+)/$`, "/property-sitemap.xml").in("CO"),
+	"plainsrealty":       local("Plains Realty & Management, LLC", "https://plainsrealtyllc.com", `^/property/(?P<id>[^/]+)/$`, "/property-sitemap.xml"),
+	"propertywest":       local("Property West, Havre", "https://www.propertywest.com", `^/properties/(?P<id>[^/]+)$`, "/sitemap.xml").in("MT"),
+	"psrealpros":         local("Platinum Real Estate Services", "https://psrealpros.com", `^/property/(?P<id>[^/]+)/$`, "/property-sitemap.xml"),
+	"pueblodelsol":       local("Pueblo Del Sol Real Estate", "https://pueblodelsolrealestate.com", `^/properties/(?P<id>[^/]+)$`, "/sitemap.xml").in("NM"),
+	"ranchmt":            local("Montana Ranch Properties", "https://ranchmt.com", `^/properties/(?P<id>[^/]+)/$`, "/property-sitemap.xml").in("MT"),
+	"santafeland":        local("Ken Ahler Real Estate", "https://www.santafeland.com", `^/properties/(?P<id>[^/]+)$`, "/sitemap.xml"),
+	"schuil":             local("Schuil Ag Real Estate", "https://schuil.com", `^/property/(?P<id>[^/]+)/$`, "/property-sitemap.xml").in("CA"),
+	"sierrathreerivers":  local("Sierra Real Estate", "https://www.sierrarealestate.net", `^/listings/(?P<id>[^/]+)/$`, "/listing-sitemap.xml").in("CA"),
+	"southwestlanddeals": local("Southwest Land Deals", "https://www.southwestlanddeals.com", `^/property/(?P<id>[^/]+)/$`, "/sitemap.xml"),
+	"stromerrealty":      local("Stromer Realty Company of California", "https://stromerrealty.com", `^/listings/(?P<id>[^/]+)/$`, "/wp-sitemap-posts-idxc_featlist-1.xml").in("CA"),
+	"suncountryrealty":   local("Sun Country Realty", "https://suncountryrealty.net", `^/listing/(?P<id>[^/]+)/$`, "/wp-sitemap-posts-ref_listing-1.xml").in("NM"),
+	"thermopolis":        local("Properties West, Thermopolis", "https://thermopoliswyomingrealestate.com", `^/properties/(?P<id>[^/]+)/$`, "/wp-sitemap-posts-properties-1.xml").in("WY"),
+	"topshelfland":       local("Top Shelf Land", "https://topshelfland.com", `^/(?P<id>[^/]*(?:land-for-sale|acre|\d+a)[^/]*)/$`, "/sitemap.xml").soldWhen(`SOLD!`),
+	"tracyraich":         local("Tracy Raich", "https://tracyraich.com", `^/real-estate/(?P<id>[^/]+)/$`, "/rmp_property-sitemap.xml").in("MT"),
+	"valleyswest":        local("Valleys West Realty", "https://www.valleyswestrealty.com", `^/properties/(?P<id>[^/]+)$`, "/sitemap.xml"),
+	"westernland":        local("Western Land Sales", "https://westernland.net", `^/property/(?P<id>[^/]+)/$`, "/properties-sitemap.xml").in("WY"),
+	"westernprops":       local("Western Properties, Inc.", "https://westernpropertiesonline.com", `^/listings/(?P<id>[^/]+)/$`, "/aios-listings-sitemap.xml").in("WY"),
 }

@@ -248,7 +248,7 @@ func normalizeStatus(s string) string {
 		return "sold"
 	case has("cancel"):
 		return "cancelled"
-	case has("off market", "off-market", "unavailable", "withdrawn", "expired"):
+	case has("off market", "off-market", "unavailable", "withdrawn", "expired", "inactive", "no longer available"):
 		return "withdrawn"
 	}
 	return "active"
