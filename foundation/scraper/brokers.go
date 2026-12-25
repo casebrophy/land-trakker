@@ -1,0 +1,273 @@
+package scraper
+
+import (
+	"regexp"
+	"time"
+)
+
+// brokers holds the sites that BrokerSite can read. Before adding one, check that
+// its robots.txt and terms don't prohibit automated collection. Those of every
+// site here were checked on 2026-12-24. docs/SOURCES.md lists the sites that do.
+var brokers = map[string]brokerConfig{
+	"beaverhead": {
+		name:     "Beaverhead Home and Ranch",
+		baseURL:  "https://beaverheadhomeandranch.com",
+		interval: 2 * time.Second,
+		sitemaps: []string{"/ranches-sitemap.xml"},
+		listing:  regexp.MustCompile(`^/ranches/(?P<id>[^/]+)/$`),
+		above:    1,
+		start:    []string{"Property Description"},
+		end:      regexp.MustCompile(`^(?:Broker Information|SHARE PROPERTY|Property Brochure|Property Information)$`),
+	},
+	"billyland": {
+		name:        "BillyLand",
+		baseURL:     "https://www.billyland.com",
+		interval:    2 * time.Second,
+		sitemaps:    []string{"/sitemap.xml"},
+		listing:     regexp.MustCompile(`^/(?P<state>\w+)-Land-for-Sale/Auctions/(?P<id>\d+)/ViewAuction$`),
+		beforeTitle: regexp.MustCompile(`^Parcel# `),
+		above:       3,
+		headerEnd:   regexp.MustCompile(`^(?:Watch Videos:|How to Sign Up)$`),
+		titleAcres:  true,
+		start:       []string{"www.BillyLand.com/Payments", "Property Information"},
+		end:         regexp.MustCompile(`^(?:Please read the following before you bid!|ASK ALL OF YOUR QUESTIONS.*|Property Information:?)$`),
+		// The header shows bids for the down payment. The buyer pays the balance.
+		price: regexp.MustCompile(`assum(?:able|e a) balance of \$([\d,]+)`),
+		geo:   regexp.MustCompile(`Latitude/Longitude:\s*(-?\d+\.\d+),\s*(-?\d+\.\d+)`),
+		facts: map[string]string{
+			"county": "County:", "zoning": "Zoning:", "utilities": "Utilities:", "road_access": "Road Access:",
+			"hoa": "HOA fees:", "taxes": "Taxes:", "apn": "Property ID (Tax ID or APN #):",
+		},
+	},
+	"clark": {
+		name:     "Clark & Associates Land Brokers",
+		baseURL:  "https://www.clarklandbrokers.com",
+		interval: 2 * time.Second,
+		sitemaps: []string{"/sitemap.xml"},
+		nested:   regexp.MustCompile(`/dynamic-property-listings_`),
+		listing:  regexp.MustCompile(`^/property-listings/(?P<id>[^/]+)$`),
+		above:    1,
+		start:    []string{"Other Info"},
+		end:      regexp.MustCompile(`^(?:CONTACT BROKER|Contact Broker|CONTACT US|(?i:back to .*)|Subscribe to our newsletter|(?:Associate|Managing|Principal|Responsible)? ?Broker.*|REALTOR.*|SUBSCRIBE)$`),
+	},
+	"hallhall": {
+		name:      "Hall and Hall",
+		baseURL:   "https://hallhall.com",
+		interval:  2 * time.Second,
+		sitemaps:  []string{"/property-map-custom.xml"},
+		anyDate:   true,
+		listing:   regexp.MustCompile(`^/(?:ranches|property)-for-sale/(?P<state>[\w-]+)/[^/]+/(?P<id>a\w{14,17})/$`),
+		above:     1,
+		start:     []string{"Executive Summary"},
+		headerEnd: regexp.MustCompile(`^Contact The Broker$`),
+		status:    regexp.MustCompile(`This auction was on`),
+		end:       regexp.MustCompile(`^(?:Contact The Broker|Back to Overview|Similar Properties)$`),
+	},
+	"hayden": {
+		name:     "Hayden Outdoors",
+		baseURL:  "https://www.haydenoutdoors.com",
+		interval: 1500 * time.Millisecond,
+		sitemaps: []string{"/sitemap_index.xml"},
+		nested:   regexp.MustCompile(`/property-sitemap\d*\.xml$`),
+		listing:  regexp.MustCompile(`^/land-for-sale/(?P<id>[^/]+)/$`),
+		above:    1,
+		// The summary is above the price, between the address and the status.
+		descAt: func(p page, title int) int {
+			for i := title + 1; i < min(title+8, len(p.Lines)); i++ {
+				if len(p.Lines[i]) > 100 {
+					return i
+				}
+			}
+			return -1
+		},
+		end:       regexp.MustCompile(`^(?:Website Terms of Use|Price|Sold|Under Contract|Pending)$`),
+		headerEnd: regexp.MustCompile(`^Website Terms of Use$`),
+		geo:       regexp.MustCompile(`"lat":"(-?\d+\.\d+)","lng":"(-?\d+\.\d+)"`),
+	},
+	"horizon": {
+		name:       "Horizon Land Sales",
+		baseURL:    "https://horizonlandsales.com",
+		interval:   2 * time.Second,
+		sitemaps:   []string{"/wp-sitemap-posts-rei_land-1.xml"},
+		listing:    regexp.MustCompile(`^/property/(?P<id>[^/]+)/$`),
+		above:      1,
+		start:      []string{"Description", "Property Attributes"},
+		headerEnd:  regexp.MustCompile(`^(?:Personal Information|– Select State –|Finance Terms.*)$`),
+		titleAcres: true,
+		end:        regexp.MustCompile(`^(?:Get Immediate Access.*|Similar Properties|Contact Us.*|Directions:?|Stay updated|Have questions\?.*|default)$`),
+		facts: map[string]string{
+			"county": "County", "apn": "Parcel Number", "taxes": "Taxes", "electric": "Electric", "well": "Well",
+			"septic": "Septic", "zoning": "Zoning:", "hoa": "HOA/POA", "elevation": "Elevation", "road_access": "Access",
+			"water": "Water",
+		},
+	},
+	"landcentral": {
+		name:     "LandCentral",
+		baseURL:  "https://www.landcentral.com",
+		interval: 1500 * time.Millisecond,
+		sitemaps: []string{"/sitemap.xml"},
+		listing:  regexp.MustCompile(`^/land-for-sale/(?P<state>[\w-]+)/(?P<id>[^/]+)$`),
+		descAt:   func(_ page, title int) int { return title + 3 },
+		end:      regexp.MustCompile(`^(?:Buy this property today!?|Land Specifics)$`),
+		facts: map[string]string{
+			"county": "County", "road_access": "Road Access", "slope": "Slope Description", "zoning": "Zoning",
+			"zoning_code": "Zoning Code", "zoning_uses": "Zoning Definition", "taxes": "Estimated Annual Taxes",
+			"hoa": "Monthly HOA Dues", "apn": "Assessor Parcel Number (APN)",
+		},
+		geo: regexp.MustCompile(`place:location:latitude" content="(-?\d+\.\d+)"[^<]*<[^<]*place:location:longitude" content="(-?\d+\.\d+)"`),
+	},
+	"landequities": {
+		name:     "Land Equities",
+		baseURL:  "https://landequities.com",
+		interval: 2 * time.Second,
+		sitemaps: []string{"/sitemap.xml"},
+		listing:  regexp.MustCompile(`^/(?P<state>[a-z-]+)/(?P<id>[^/]+)$`),
+		above:    1,
+		descAt: func(p page, title int) int {
+			if i := p.index("Tumblr", title); i >= 0 {
+				return i + 2 // the title is repeated in between
+			}
+			return -1
+		},
+		titleAcres: true,
+		end:        regexp.MustCompile(`^(?:LAND EQUITIES|\(888\) 700-LAND|PURCHASE OPTIONS:?|Have Questions\?|CLICK TO RESERVE PROPERTY|.*Receive Full Payment)$`),
+		geo:        regexp.MustCompile(`maps/dir/[^"/]*/(-?\d+\.\d+),(-?\d+\.\d+)`),
+	},
+	"landsforyou": {
+		name:     "Lands For You",
+		baseURL:  "https://www.landsforyou.com",
+		interval: 2 * time.Second,
+		sitemaps: []string{"/sitemap.xml"},
+		listing:  regexp.MustCompile(`^/property/(?P<id>[^/]+)/$`),
+		descAt: func(p page, title int) int {
+			for i := title + 1; i < min(title+6, len(p.Lines)); i++ {
+				if len(p.Lines[i]) > 60 {
+					return i
+				}
+			}
+			return p.index("Additional Features", title) + 1
+		},
+		titleAcres: true,
+		end:        regexp.MustCompile(`^(?:APN =.*|Property Location|Lock it up now!|Call \d{3}.*|Price:)$`),
+		keyValue:   true,
+		facts: map[string]string{
+			"county": "County", "state": "State", "city": "Closest City", "zip": "ZIP", "taxes": "ANNUAL TAXES",
+			"zoning": "ZONING", "hoa": "HOA/POA", "road_access": "ACCESS", "water": "WATER", "utilities": "UTILITIES",
+			"improvements": "IMPROVEMENTS", "apn": "APN",
+		},
+		geo: regexp.MustCompile(`[?&;]q=(-?\d+\.\d+)(?:%2C\+?|,\+?|%2C%20)(-?\d+\.\d+)`),
+	},
+	"livewater": {
+		name:       "Live Water Properties",
+		baseURL:    "https://www.livewaterproperties.com",
+		interval:   2 * time.Second,
+		sitemaps:   []string{"/aios-listings-sitemap.xml"},
+		listing:    regexp.MustCompile(`^/properties/(?P<id>[^/]+)/$`),
+		shortTitle: true,
+		above:      1,
+		start:      []string{"Details & Features"},
+		end:        regexp.MustCompile(`^(?:Contact Us|Similar Properties|Inquire.*|Request.*|Show More|Last Listed At:|View Map|Download Brochure)$`),
+	},
+	"mirr": {
+		name:     "Mirr Ranch Group",
+		baseURL:  "https://www.mirrranchgroup.com",
+		interval: 2 * time.Second,
+		sitemaps: []string{"/mrg_ranch-sitemap.xml"},
+		listing:  regexp.MustCompile(`^/ranches/(?P<id>[^/]+)/$`),
+		above:    1,
+		start:    []string{"About This Ranch"},
+		end:      regexp.MustCompile(`^(?:Meet .*|Your Ranch Broker.*|Similar Ranches|Contact .*|Ranch Broker.*)$`),
+	},
+	"ranchland": {
+		name:     "Mason & Morse Ranch Company",
+		baseURL:  "https://www.ranchland.com",
+		interval: 2 * time.Second,
+		sitemaps: []string{"/sitemap.xml"},
+		listing:  regexp.MustCompile(`^/ranches-for-sale/(?P<state>[a-z-]+)/(?P<id>[^/]*-\d+)$`),
+		start:    []string{"Property Information"},
+		end:      regexp.MustCompile(`^(?:Similar Properties|Contact Us|Disclaimer.*|Close Details|Open Interactive Map|Brochure Request)$`),
+		status:   regexp.MustCompile(`\d Acres (?:Sold|Under Contract|Pending)\b`),
+		geo:      regexp.MustCompile(`"latitude":\s*"(-?\d+\.\d+)",\s*"longitude":\s*"(-?\d+\.\d+)"`),
+	},
+	"swan": {
+		name:      "Swan Land Company",
+		baseURL:   "https://www.swanlandco.com",
+		interval:  2 * time.Second,
+		sitemaps:  []string{"/sitemap-0.xml"},
+		listing:   regexp.MustCompile(`^/properties/(?P<id>[^/]+)$`),
+		above:     1,
+		start:     []string{"OVERVIEW", "Overview", "INTRODUCTION", "Introduction"},
+		lastStart: true,
+		end:       regexp.MustCompile(`^(?:LOCATION & .*|PHYSICAL DESCRIPTION|LOCALE|Location & .*|Share Property|Meet the Broker|Suggested Properties)$`),
+		geo:       regexp.MustCompile(`"latitude":(-?\d+\.\d+),"longitude":(-?\d+\.\d+)`),
+	},
+
+	// Smaller local brokerages.
+	"18landco": local("18 Land Co.", "https://18landco.com",
+		`^/our-properties/(?P<id>[^/]+)/$`, "/page-sitemap.xml"),
+	"aglandbrokers": local("AG-LAND Investment Brokers", "https://aglandbrokers.com",
+		`^/property/(?P<id>[^/]+)/$`, "/sitemap.xml"),
+	"arnold": local("Arnold Realty", "https://arnoldrealty.com",
+		`^/detail/[^/]+/(?P<id>\d+)/$`, "/properties-sitemap.xml"),
+	"aspenranch": local("UC Colorado Brokers", "https://aspenranchrealestate.com",
+		`^/property/[^/]+/(?P<id>\d+)/$`, "/listings-sitemap.xml"),
+	"azlegends": local("Arizona Legends Realty", "https://www.arizonalegends.com",
+		`^/(?:vacant-land|horse-properties|residential)/(?P<id>[^/]+)$`, "/sitemap.xml"),
+	"bachman": local("Bachman & Associates", "https://www.discoverbachman.com",
+		`^/listings/(?P<id>[^/]+)/$`, "/sitemap-listing.xml"),
+	"bakercity": local("Baker City Realty", "https://bakercityrealty.com",
+		`^/listings/(?P<id>[^/]+)/$`, "/wp-sitemap-posts-listing-1.xml"),
+	"blueskies": local("Blue Skies Land", "https://www.blueskiesland.com",
+		`^/(?P<id>[^/]*acre[^/]*)/$`, "/post-sitemap.xml"),
+	"bouldermountain": local("Boulder Mountain Realty", "https://www.bouldermountainrealty.com",
+		`^/properties/(?P<id>[^/]+)/$`, "/properties-sitemap.xml").in("UT"),
+	"buymontana": local("Buy Montana Land", "https://www.buy-montana-land.com",
+		`^/(?P<id>[^/]*property[^/]*)/$`, "/wp-sitemap-posts-post-1.xml").with(`^Post navigation$`, map[string]string{
+		"county": "County:", "power": "Power:", "water": "Water:", "hoa": "Property Restrictions/Covenants/HOAs:",
+		"road_access": "Access:", "taxes": "Property Taxes (approximate):",
+	}),
+	"cascadeland": local("Cascade Land and Homes", "https://www.cascadelandandhomes.com",
+		`^/(?P<id>listing\d+)\.htm$`, "/sitemap.xml"),
+	"catron": local("Catron County Realty", "https://catroncountyrealty.com",
+		`^/property/(?P<id>[^/]+)/$`, "/property-sitemap.xml").in("NM"),
+	"christmasvalley": local("Christmas Valley Land For Sale", "https://www.christmasvalleyrealty.com",
+		`^/(?P<id>[^/]*(?:acre|sale|lot)[^/]*)/$`, "/dt_portfolio-sitemap.xml").in("OR"),
+	"coffman": local("Coffman Properties", "https://coffmanproperties.com",
+		`^/property/(?P<id>[^/]+)/$`, "/property-sitemap.xml"),
+	"gateway": local("Gateway Realty Advisors", "https://gatewayra.com",
+		`^/listing/(?P<id>[^/]+)/$`, "/listing-sitemap.xml"),
+	"greatplains": local("Great Plains Land Company", "https://greatplainslandcompany.com",
+		`^/detail/[^/]*(?:utah|colorado|new-mexico|montana|wyoming|arizona|idaho|oregon|washington|nevada)/(?P<id>\d+)/$`, "/listings-sitemap.xml", "/listings-sitemap2.xml"),
+	"hciutah": local("HCI Utah", "https://hciutah.com",
+		`^/property/(?P<id>[^/]+)/$`, "/properties-sitemap.xml"),
+	"keyhole": local("Keyhole Land Company", "https://www.keyholelandwyoming.com",
+		`^/property/(?P<id>[^/]+)/$`, "/property-sitemap.xml"),
+	"landwildlife": local("Land and Wildlife", "https://landandwildlife.com",
+		`^/listings/(?P<id>[^/]+)/$`, "/wp-sitemap-posts-listing-1.xml"),
+	"needlerock": local("Needlerock Mountain Realty", "https://needlerockrealty.com",
+		`^/properties/(?P<id>[^/]+)$`, "/sitemap-properties-dpages--0.xml", "/sitemap-static.xml"),
+	"nmre": local("nmre.com", "https://nmre.com",
+		`^/ranch/(?P<id>[^/]+)/$`, "/wp-sitemap-posts-ranch-1.xml"),
+	"oregonfarm": local("Oregon Farm & Home Brokers", "https://www.oregonfarmandhomebrokers.com",
+		`^/property/[^/]+/(?P<id>\d+)$`, "/listings-sitemap.xml"),
+	"phillips": local("Phillips Realty", "https://phillips-realty.com",
+		`^/properties/(?P<id>[^/]+)$`, "/sitemap-properties-dpages--0.xml", "/sitemap-static.xml"),
+	"pinedale": local("Pinedale Properties", "https://www.pinedaleproperties.com",
+		`^/listings/(?P<id>[^/]+)$`, "/sitemap.xml"),
+	"ranchlands": local("Ranch Lands, Idaho", "https://www.ranchlands.net",
+		`^/property/(?P<id>[^/]+)$`, "/property-sitemap.xml"),
+	"ranchmart": local("The Ranch Mart", "https://ranchmartinc.com",
+		`^/property/(?P<id>[^/]+)/$`, "/property-sitemap.xml"),
+	"riverranches": local("Walker Ranch Sales", "https://www.riverranches.com",
+		`^/property/(?P<id>[^/]+)$`, "/property-sitemap.xml"),
+	"rockymtnprop": local("Spanish Peaks Land Company", "https://rockymtnprop.com",
+		`^/property/(?P<id>[^/]+)/$`, "/property-sitemap.xml").in("CO"),
+	"truenorth": local("True North Equine Land & Ranch", "https://truenorthequineranch.com",
+		`^/listings/(?P<id>[^/]+)/$`, "/listing-sitemap.xml"),
+	"ucranches": local("UC Ranch Properties", "https://ucranchesforsale.com",
+		`^/property/(?P<id>[^/]+)/$`, "/property-sitemap1.xml", "/property-sitemap2.xml", "/property-sitemap3.xml"),
+	"walla": local("Associated Appraisers of Walla Walla", "https://www.associatedappraisersofww.com",
+		`^/real-estate-listing1/(?P<id>[^/]+)$`, "/sitemap.xml"),
+	"whitney": local("Whitney Land Company", "https://whitneylandcompany.com",
+		`^/property/[^/]+/(?P<id>\d+)/$`, "/listings-sitemap.xml"),
+}

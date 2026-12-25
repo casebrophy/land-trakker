@@ -49,7 +49,7 @@ func main() {
 	flag.StringVar(&o.source, "source", "", "source to scrape: fakebroker, "+strings.Join(scraper.SiteScraperIDs(), ", "))
 	flag.DurationVar(&o.since, "since", 270*24*time.Hour, "only listings the site changed this recently; 0 for all, which includes years of sold ones")
 	flag.IntVar(&o.limit, "limit", 0, "fetch at most this many listings; 0 for no limit")
-	flag.StringVar(&states, "states", "", "with -out, write only these states, such as ID,MT,WY")
+	flag.StringVar(&states, "states", "", "with -out, write only these states, such as ID,MT,WY; also skips other states' pages on sites whose URLs name the state")
 	flag.StringVar(&o.out, "out", "", "write listings to this file as JSON lines")
 	flag.DurationVar(&o.timeout, "timeout", 3*time.Hour, "stop after this long")
 	flag.StringVar(&o.userAgent, "user-agent", scraper.DefaultUserAgent, "User-Agent header to send")
@@ -134,7 +134,7 @@ func newScraper(o options) (scraper.Scraper, error) {
 	if o.source == "fakebroker" {
 		return scraper.NewFakeBroker(), nil
 	}
-	opts := scraper.Options{UserAgent: o.userAgent}
+	opts := scraper.Options{UserAgent: o.userAgent, States: o.states}
 	if o.since > 0 {
 		opts.Since = time.Now().Add(-o.since)
 	}

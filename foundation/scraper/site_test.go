@@ -42,7 +42,7 @@ func testSite(t *testing.T, id, baseURL string, opts Options) site {
 }
 
 func TestSiteScraperFixtures(t *testing.T) {
-	for _, id := range SiteScraperIDs() {
+	for _, id := range []string{"fay", "knipe", "landleader"} { // broker_test.go covers the rest
 		t.Run(id, func(t *testing.T) {
 			s, err := NewSiteScraper(id, Options{})
 			if err != nil {

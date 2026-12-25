@@ -20,6 +20,9 @@ type Options struct {
 	// Since limits Discover to listings the site changed after this time. Zero
 	// means all of them, which includes years of sold listings.
 	Since time.Time
+	// States limits Discover to these two-letter codes, on the sites whose URLs
+	// name the state. Listings from the other sites are not filtered.
+	States []string
 }
 
 var siteScrapers = map[string]func(Options) (Scraper, error){
@@ -31,6 +34,9 @@ var siteScrapers = map[string]func(Options) (Scraper, error){
 // NewSiteScraper returns the scraper for a real listing site by source ID.
 func NewSiteScraper(id string, opts Options) (Scraper, error) {
 	build, ok := siteScrapers[id]
+	if cfg, found := brokers[id]; !ok && found {
+		return newBroker(id, cfg, opts)
+	}
 	if !ok {
 		return nil, fmt.Errorf("unknown source %q (have %s)", id, strings.Join(SiteScraperIDs(), ", "))
 	}
@@ -39,8 +45,11 @@ func NewSiteScraper(id string, opts Options) (Scraper, error) {
 
 // SiteScraperIDs lists the source IDs that NewSiteScraper accepts.
 func SiteScraperIDs() []string {
-	ids := make([]string, 0, len(siteScrapers))
+	ids := make([]string, 0, len(siteScrapers)+len(brokers))
 	for id := range siteScrapers {
+		ids = append(ids, id)
+	}
+	for id := range brokers {
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)

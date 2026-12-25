@@ -21,13 +21,15 @@ type page struct {
 	Lines  []string // visible text, one entry per text node, whitespace collapsed
 	Images []image  // <img> elements in document order, without repeated sources
 	H1     string
+	h1At   int              // index in Lines of the H1's first line, or -1
+	Links  []string         // <a href> and <iframe src> values, in document order
 	LD     []map[string]any // JSON-LD objects, with any @graph flattened
 }
 
 type image struct{ Src, Alt string }
 
 func parsePage(body []byte) (page, error) {
-	var p page
+	p := page{h1At: -1}
 	z := html.NewTokenizer(bytes.NewReader(body))
 	skip := "" // raw-text element being skipped
 	jsonLD, inH1 := false, false
@@ -49,6 +51,10 @@ func parsePage(body []byte) (page, error) {
 				}
 			case "h1":
 				inH1 = p.H1 == ""
+			case "a":
+				p.Links = append(p.Links, attr(tok, "href"))
+			case "iframe":
+				p.Links = append(p.Links, attr(tok, "src"))
 			case "img":
 				if src := strings.TrimSpace(attr(tok, "src")); src != "" && !seen[src] {
 					seen[src] = true
@@ -75,6 +81,9 @@ func parsePage(body []byte) (page, error) {
 			}
 			p.Lines = append(p.Lines, text)
 			if inH1 {
+				if p.H1 == "" {
+					p.h1At = len(p.Lines) - 1
+				}
 				p.H1 = collapse(p.H1 + " " + text)
 			}
 		}
@@ -233,9 +242,9 @@ func normalizeStatus(s string) string {
 		return slices.ContainsFunc(subs, func(sub string) bool { return strings.Contains(s, sub) })
 	}
 	switch {
-	case has("under contract", "pending", "in escrow"):
+	case has("under contract", "pending", "in escrow", "on hold", "contingent"):
 		return "under-contract"
-	case has("sold"):
+	case has("sold", "auction was on", "closed"):
 		return "sold"
 	case has("cancel"):
 		return "cancelled"

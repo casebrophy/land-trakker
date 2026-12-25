@@ -58,5 +58,11 @@ DATABASE_URL=postgres://... go run ./cmd/scrape-once -source knipe
 go run ./cmd/scrape-once -source landleader -states ID,MT,WY,OR,WA -out listings.jsonl
 ```
 
-Sources are `landleader`, `knipe` and `fay`. A first run of `fay` takes about an
-hour, because the site asks for ten seconds between requests.
+`go run ./cmd/scrape-once` with no arguments lists the sources: 3 with their own
+scraper, and 45 land companies and local realtors described in
+`foundation/scraper/brokers.go`. Most take a few minutes. A first run of `fay` takes
+about an hour, because the site asks for ten seconds between requests, and `hayden`
+takes about as long.
+
+[docs/SOURCES.md](docs/SOURCES.md) lists the sites whose terms ban scraping or that
+block automated readers. Check it, and a site's current terms, before adding a source.
